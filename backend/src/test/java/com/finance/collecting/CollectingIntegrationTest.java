@@ -3,6 +3,7 @@ package com.finance.collecting;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -174,6 +175,7 @@ class CollectingIntegrationTest {
                 .andExpect(jsonPath("$.token").isNotEmpty())
                 .andExpect(jsonPath("$.username").value("admin"))
                 .andExpect(jsonPath("$.full_name").value("Admin Finance"))
+                .andExpect(jsonPath("$.role").value("admin"))
                 .andReturn();
 
         JsonNode loginJson = objectMapper.readTree(loginResult.getResponse().getContentAsString());
@@ -184,7 +186,8 @@ class CollectingIntegrationTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("admin"))
-                .andExpect(jsonPath("$.full_name").value("Admin Finance"));
+                .andExpect(jsonPath("$.full_name").value("Admin Finance"))
+                .andExpect(jsonPath("$.role").value("admin"));
 
         mockMvc.perform(get("/api/invoices")
                         .header("Authorization", "Bearer " + token))
@@ -225,5 +228,112 @@ class CollectingIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.createdByUserId").value(expectedUserId))
                 .andExpect(jsonPath("$.createdByName").value("Admin Finance"));
+    }
+
+    @Test
+    void onlyAdminCanActivateEditTaxAndWriteOff() throws Exception {
+        String collectorToken = loginAndGetToken("demo", "demo123", "collector");
+        String adminToken = loginAndGetToken("admin", "demo123", "admin");
+
+        // Collector can still view invoices & tax screen data
+        mockMvc.perform(get("/api/invoices")
+                        .header("Authorization", "Bearer " + collectorToken))
+                .andExpect(status().isOk());
+
+        // Collector can log normal collection follow-ups
+        mockMvc.perform(post("/api/activity-logs")
+                        .header("Authorization", "Bearer " + collectorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "invoiceTypeId", "SI",
+                                "invoiceId", 105,
+                                "callStatusId", "2",
+                                "collectionStatusId", "02",
+                                "actionDate", "2026-12-19",
+                                "note", "Collector follow-up note."
+                        ))))
+                .andExpect(status().isOk());
+
+        // Collector is forbidden from activating tax, editing tax, or writing off
+        mockMvc.perform(post("/api/invoices/tax/activate")
+                        .header("Authorization", "Bearer " + collectorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "invoices", List.of(Map.of("typeId", "SI", "invoiceId", 107)),
+                                "taxActivatedDate", "2026-12-16",
+                                "taxInvoiceNo", "010.002-26.44559001"
+                        ))))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(put("/api/invoices/SI/106/tax")
+                        .header("Authorization", "Bearer " + collectorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "taxActivatedDate", "2026-12-16",
+                                "taxInvoiceNo", "010.002-26.44559002"
+                        ))))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/activity-logs")
+                        .header("Authorization", "Bearer " + collectorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "invoiceTypeId", "SI",
+                                "invoiceId", 105,
+                                "callStatusId", "8",
+                                "collectionStatusId", "11",
+                                "actionDate", "2026-12-16",
+                                "note", "Attempting write-off as collector"
+                        ))))
+                .andExpect(status().isForbidden());
+
+        // Admin can activate tax, edit tax, and write off
+        mockMvc.perform(post("/api/invoices/tax/activate")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "invoices", List.of(Map.of("typeId", "SI", "invoiceId", 107)),
+                                "taxActivatedDate", "2026-12-16",
+                                "taxInvoiceNo", "010.002-26.44559001"
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].taxStatus").value("active"));
+
+        mockMvc.perform(put("/api/invoices/SI/106/tax")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "taxActivatedDate", "2026-12-16",
+                                "taxInvoiceNo", "010.002-26.44559002"
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.taxInvoiceNo").value("010.002-26.44559002"));
+
+        mockMvc.perform(post("/api/activity-logs")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "invoiceTypeId", "SI",
+                                "invoiceId", 105,
+                                "callStatusId", "8",
+                                "collectionStatusId", "11",
+                                "actionDate", "2026-12-16",
+                                "note", "Admin approved write-off"
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.collectionStatusId").value("11"));
+    }
+
+    private String loginAndGetToken(String username, String password, String expectedRole) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "username", username,
+                                "password", password
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value(expectedRole))
+                .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
     }
 }

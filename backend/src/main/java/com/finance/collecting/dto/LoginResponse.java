@@ -13,4 +13,6 @@ public class LoginResponse {
 
     @JsonProperty("full_name")
     private String fullName;
+
+    private String role;
 }

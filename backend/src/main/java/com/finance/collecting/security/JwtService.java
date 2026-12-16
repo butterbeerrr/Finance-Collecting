@@ -49,6 +49,7 @@ public class JwtService {
             payload.put("sub", user.getUsername());
             payload.put("uid", user.getId());
             payload.put("name", user.getFullName());
+            payload.put("role", user.getRole());
             payload.put("iat", nowSeconds);
             payload.put("exp", expSeconds);
 
@@ -92,11 +93,13 @@ public class JwtService {
             Object uidObj = claims.get("uid");
             Object subObj = claims.get("sub");
             Object nameObj = claims.get("name");
+            Object roleObj = claims.get("role");
             if (!(uidObj instanceof Number uidNum) || !(subObj instanceof String username)) {
                 return Optional.empty();
             }
             String fullName = nameObj instanceof String s ? s : username;
-            return Optional.of(new AuthenticatedUser(uidNum.longValue(), username, fullName));
+            String role = roleObj instanceof String r && !r.isBlank() ? r : "collector";
+            return Optional.of(new AuthenticatedUser(uidNum.longValue(), username, fullName, role));
         } catch (Exception ex) {
             return Optional.empty();
         }

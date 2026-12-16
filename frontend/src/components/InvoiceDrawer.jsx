@@ -46,6 +46,7 @@ export default function InvoiceDrawer({
 
   if (!invoice) return null;
 
+  const isAdmin = currentUser?.role === 'admin';
   const rem = getRemaining(invoice);
   const bKey = getAgingBucket(invoice);
   const collMeta = getCollectionStatus(collectionStatusId);
@@ -252,7 +253,9 @@ export default function InvoiceDrawer({
                   onChange={(e) => handleCollectionStatusChange(e.target.value)}
                   className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white"
                 >
-                  {COLLECTION_STATUSES.map((s) => (
+                  {COLLECTION_STATUSES.filter(
+                    (s) => isAdmin || s.id !== '11' || invoice.collectionStatusId === '11'
+                  ).map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.id} - {s.label}
                     </option>
@@ -345,7 +348,11 @@ export default function InvoiceDrawer({
               required
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Result of communication (or write-off reason e.g. bankruptcy)..."
+              placeholder={
+                isAdmin
+                  ? 'Result of communication (or write-off reason e.g. bankruptcy)...'
+                  : 'Result of communication...'
+              }
               className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white"
             />
             <button

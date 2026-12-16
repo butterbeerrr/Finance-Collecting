@@ -128,16 +128,26 @@ export default function LoginPage({ onLoginSuccess }) {
               onClick={() => fillDemo('admin', 'demo123')}
               className="text-left p-2.5 rounded-lg bg-white border border-slate-200 hover:border-sky-400 transition-colors"
             >
-              <div className="font-semibold text-slate-800">admin</div>
-              <div className="text-slate-500">Password: demo123</div>
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-slate-800">admin</span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-100 text-sky-700 font-semibold">
+                  Admin
+                </span>
+              </div>
+              <div className="text-slate-500 mt-0.5">Password: demo123</div>
             </button>
             <button
               type="button"
               onClick={() => fillDemo('demo', 'demo123')}
               className="text-left p-2.5 rounded-lg bg-white border border-slate-200 hover:border-sky-400 transition-colors"
             >
-              <div className="font-semibold text-slate-800">demo</div>
-              <div className="text-slate-500">Password: demo123</div>
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-slate-800">demo</span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold">
+                  Collector
+                </span>
+              </div>
+              <div className="text-slate-500 mt-0.5">Password: demo123</div>
             </button>
           </div>
         </div>

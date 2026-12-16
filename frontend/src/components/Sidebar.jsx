@@ -114,8 +114,19 @@ export default function Sidebar({
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-0.5">
             Signed In
           </div>
-          <div className="text-xs font-semibold text-slate-800 truncate">
-            {currentUser?.full_name || 'User'}
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-800 truncate">
+              {currentUser?.full_name || 'User'}
+            </span>
+            <span
+              className={`text-[10px] px-1.5 py-0.5 rounded font-semibold capitalize ${
+                currentUser?.role === 'admin'
+                  ? 'bg-sky-100 text-sky-700'
+                  : 'bg-slate-200 text-slate-700'
+              }`}
+            >
+              {currentUser?.role || 'collector'}
+            </span>
           </div>
           <div className="text-[11px] text-slate-500 truncate">@{currentUser?.username}</div>
         </div>

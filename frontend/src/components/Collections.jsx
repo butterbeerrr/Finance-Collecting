@@ -27,10 +27,12 @@ const COLLECTION_COLUMNS = [
 
 export default function Collections({
   invoices,
+  currentUser,
   bucket,
   onChangeBucket,
   onOpenDrawer
 }) {
+  const isAdmin = currentUser?.role === 'admin';
   const {
     widths,
     activeKey,
@@ -176,7 +178,7 @@ export default function Collections({
           className="px-3 py-1.5 text-sm border border-slate-200 rounded-lg bg-white"
         >
           <option value="all">All Collection Statuses</option>
-          {COLLECTION_STATUSES.map((s) => (
+          {COLLECTION_STATUSES.filter((s) => isAdmin || s.id !== '11').map((s) => (
             <option key={s.id} value={s.id}>
               {s.id} - {s.label}
             </option>

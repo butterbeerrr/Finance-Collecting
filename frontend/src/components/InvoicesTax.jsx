@@ -22,13 +22,18 @@ export default function InvoicesTax({
   onEditTax,
   onOpenDrawer
 }) {
+  const isAdmin = currentUser?.role === 'admin';
+  const visibleColumns = useMemo(
+    () => (isAdmin ? INVOICE_COLUMNS : INVOICE_COLUMNS.filter((col) => col.key !== 'select')),
+    [isAdmin]
+  );
   const {
     widths,
     activeKey,
     totalWidth,
     startResize,
     resetColumn
-  } = useResizableColumns('invoices', INVOICE_COLUMNS);
+  } = useResizableColumns('invoices', visibleColumns);
   const [tab, setTab] = useState('all');
   const [search, setSearch] = useState('');
   const [selectedIds, setSelectedIds] = useState([]);
@@ -37,26 +42,32 @@ export default function InvoicesTax({
   const [fakturInput, setFakturInput] = useState('010.002-26.44559001');
   const [submitting, setSubmitting] = useState(false);
 
-  const tabs = [
-    { id: 'all', label: 'All Invoices' },
-    { id: 'non_active', label: 'Tax Non-Active' },
-    { id: 'active', label: 'Active (Collecting)' },
-    { id: 'partially_paid', label: 'Partially Paid' },
-    { id: 'paid', label: 'Paid' },
-    { id: 'write_off', label: 'Write-Off' }
-  ];
+  const tabs = useMemo(
+    () =>
+      [
+        { id: 'all', label: 'All Invoices' },
+        { id: 'non_active', label: 'Tax Non-Active' },
+        { id: 'active', label: 'Active (Collecting)' },
+        { id: 'partially_paid', label: 'Partially Paid' },
+        { id: 'paid', label: 'Paid' },
+        { id: 'write_off', label: 'Write-Off' }
+      ].filter((t) => isAdmin || t.id !== 'write_off'),
+    [isAdmin]
+  );
+
+  const activeTab = !isAdmin && tab === 'write_off' ? 'all' : tab;
 
   const list = useMemo(() => {
     return invoices.filter((inv) => {
-      if (tab === 'non_active' && inv.taxStatus !== 'non_active') return false;
-      if (tab === 'active' && !isCollectible(inv)) return false;
+      if (activeTab === 'non_active' && inv.taxStatus !== 'non_active') return false;
+      if (activeTab === 'active' && !isCollectible(inv)) return false;
       if (
-        tab === 'partially_paid' &&
+        activeTab === 'partially_paid' &&
         (inv.paymentStatus !== 'partially_paid' || inv.collectionStatusId === '11')
       )
         return false;
-      if (tab === 'paid' && inv.paymentStatus !== 'paid') return false;
-      if (tab === 'write_off' && inv.collectionStatusId !== '11') return false;
+      if (activeTab === 'paid' && inv.paymentStatus !== 'paid') return false;
+      if (activeTab === 'write_off' && inv.collectionStatusId !== '11') return false;
       if (search.trim()) {
         const q = search.toLowerCase();
         const comp = (inv.companyName || '').toLowerCase();
@@ -66,7 +77,7 @@ export default function InvoicesTax({
       }
       return true;
     });
-  }, [invoices, tab, search]);
+  }, [invoices, activeTab, search]);
 
   const toggleCheck = (id) => {
     setSelectedIds((prev) =>
@@ -75,6 +86,7 @@ export default function InvoicesTax({
   };
 
   const openTaxModal = (targetInvs, isEdit = false) => {
+    if (!isAdmin) return;
     const first = targetInvs[0];
     setActivationDate(
       isEdit && first
@@ -132,7 +144,7 @@ export default function InvoicesTax({
               type="button"
               onClick={() => setTab(t.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                tab === t.id
+                activeTab === t.id
                   ? 'bg-sky-600 text-white'
                   : 'text-slate-600 hover:bg-slate-100'
               }`}
@@ -150,7 +162,7 @@ export default function InvoicesTax({
             placeholder="Search Invoice / Company..."
             className="px-3 py-1.5 text-sm border border-slate-200 rounded-lg bg-white"
           />
-          {selectedInvoiceObjects.length > 0 && (
+          {isAdmin && selectedInvoiceObjects.length > 0 && (
             <button
               type="button"
               onClick={() => openTaxModal(selectedInvoiceObjects, false)}
@@ -168,20 +180,22 @@ export default function InvoicesTax({
           style={{ width: `${totalWidth}px`, minWidth: '100%' }}
         >
           <colgroup>
-            {INVOICE_COLUMNS.map((col) => (
+            {visibleColumns.map((col) => (
               <col key={col.key} style={{ width: `${widths[col.key]}px` }} />
             ))}
           </colgroup>
           <thead className="sticky top-0 z-10 bg-slate-50 shadow-[inset_0_-1px_0_0_#e2e8f0]">
             <tr className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              <ResizableTh
-                colKey="select"
-                className="py-3 px-3"
-                resizable={false}
-                activeKey={activeKey}
-                onStartResize={startResize}
-                onResetColumn={resetColumn}
-              />
+              {isAdmin && (
+                <ResizableTh
+                  colKey="select"
+                  className="py-3 px-3"
+                  resizable={false}
+                  activeKey={activeKey}
+                  onStartResize={startResize}
+                  onResetColumn={resetColumn}
+                />
+              )}
               <ResizableTh
                 colKey="invoiceDate"
                 className="py-3 px-4"
@@ -252,16 +266,18 @@ export default function InvoicesTax({
               const checked = selectedIds.includes(inv.id);
               return (
                 <tr key={inv.id} className="hover:bg-slate-50/70">
-                  <td className="py-3 px-3">
-                    {inv.taxStatus === 'non_active' && (
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleCheck(inv.id)}
-                        className="rounded border-slate-300 text-sky-600"
-                      />
-                    )}
-                  </td>
+                  {isAdmin && (
+                    <td className="py-3 px-3">
+                      {inv.taxStatus === 'non_active' && (
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleCheck(inv.id)}
+                          className="rounded border-slate-300 text-sky-600"
+                        />
+                      )}
+                    </td>
+                  )}
                   <td className="py-3 px-4 whitespace-nowrap">
                     <div className="font-semibold text-slate-900">{inv.invoiceNo}</div>
                     <div className="text-xs text-slate-400">
@@ -319,22 +335,28 @@ export default function InvoicesTax({
                   </td>
                   <td className="py-3 px-4 text-right whitespace-nowrap space-x-1">
                     {inv.taxStatus === 'non_active' ? (
-                      <button
-                        type="button"
-                        onClick={() => openTaxModal([inv], false)}
-                        className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white"
-                      >
-                        Activate Tax
-                      </button>
-                    ) : (
-                      <>
+                      isAdmin ? (
                         <button
                           type="button"
-                          onClick={() => openTaxModal([inv], true)}
-                          className="px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-xs font-semibold text-amber-800"
+                          onClick={() => openTaxModal([inv], false)}
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white"
                         >
-                          Edit Tax
+                          Activate Tax
                         </button>
+                      ) : (
+                        <span className="text-xs text-slate-400 font-medium">Admin only</span>
+                      )
+                    ) : (
+                      <>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => openTaxModal([inv], true)}
+                            className="px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-xs font-semibold text-amber-800"
+                          >
+                            Edit Tax
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => onOpenDrawer(inv.id)}

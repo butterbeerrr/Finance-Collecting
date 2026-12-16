@@ -69,6 +69,9 @@ public class ActivityLogService {
         String userName = currentUserProvider.resolveUserName(req.getUserName());
         String collectionStatus = req.getCollectionStatusId() != null && !req.getCollectionStatusId().isBlank()
                 ? req.getCollectionStatusId() : invoice.getCollectionStatusId();
+        if ("11".equals(collectionStatus)) {
+            currentUserProvider.requireAdmin("write off invoices");
+        }
         LocalDate actionDate = req.getActionDate() != null ? req.getActionDate() : LocalDate.now();
 
         if (("08".equals(collectionStatus) || "09".equals(collectionStatus))

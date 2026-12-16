@@ -51,6 +51,7 @@ public class InvoiceService {
 
     @Transactional
     public List<InvoiceDto> activateTax(TaxActivationRequest req) {
+        currentUserProvider.requireAdmin("activate tax invoices");
         if (req.getInvoices() == null || req.getInvoices().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invoices list is required");
         }
@@ -100,6 +101,7 @@ public class InvoiceService {
 
     @Transactional
     public InvoiceDto editTax(String typeId, Long invoiceId, TaxEditRequest req) {
+        currentUserProvider.requireAdmin("edit tax invoices");
         Invoice inv = findInvoiceOrThrow(typeId, invoiceId);
         LocalDate actDate = req.getTaxActivatedDate() != null
                 ? req.getTaxActivatedDate()

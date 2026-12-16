@@ -9,6 +9,7 @@ erDiagram
         VARCHAR username UK "VARCHAR(60) NOT NULL UNIQUE"
         VARCHAR full_name "VARCHAR(120) NOT NULL"
         VARCHAR password_hash "VARCHAR(255) NOT NULL (BCrypt)"
+        VARCHAR role "VARCHAR(20) NOT NULL DEFAULT 'collector' ('admin' | 'collector')"
         TIMESTAMP created_at "NOT NULL DEFAULT NOW()"
     }
 
@@ -117,6 +118,13 @@ erDiagram
 - **Many-to-Many Payment Allocation (`payment_allocations`)**: A single customer payment (`payments`) can settle multiple invoices or record partial down payments (`allocated_amount`), updating each invoice's `remaining_balance` and `collection_status_id` (`08` Partially Paid / `09` Paid).
 - **Tax Activation Clock**: Invoices start with `tax_status = 'non_active'`. Activating Faktur Pajak records `tax_invoice_no` and `tax_activated_date`, computes `due_date = tax_activated_date + term_of_payment_value`, and moves the invoice into active Collections.
 - **Immutable User Audit Snapshots**: `payments` (`created_by_user_id`, `created_by_name`) and `activity_logs` (`user_id`, `user_name`) store the authenticated user's ID and full name at write time (shown as dashed lines in the ERD) so historical audit trails remain intact.
+
+## Role Permissions (`users.role`)
+
+| Role | View All 5 Screens (incl. Invoices & Tax) | Log Follow-Ups, Disputes & Payments | Activate / Edit Tax Invoice | Write-Off (`11`) & Write-Off Menu |
+| --- | --- | --- | --- | --- |
+| `admin` | Yes | Yes | Yes | Yes |
+| `collector` | Yes (Invoices & Tax read-only for tax actions) | Yes | No (`403 Forbidden`) | No (hidden in UI & `403 Forbidden`) |
 
 ## Relationships & Constraints
 

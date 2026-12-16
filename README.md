@@ -10,7 +10,7 @@ A standalone full-stack **Accounts Receivable & Finance Collecting System** buil
   3. **Payments**: Incoming payment ledger supporting 1-payment-to-many-invoices allocation and partial down payments (DP) with oldest-first auto-allocation.
   4. **Invoices & Tax**: Master invoice registry with bulk/single Faktur Pajak activation (starting the payment term clock) and tax date editing.
   5. **Customers & Credit**: Payment score tiers, credit limit utilization bars, multi-contact and multi-branch views, and company transaction history.
-- **Standalone Authentication**: BCrypt password hashing and stateless JWT authentication (`POST /api/auth/login`, `GET /api/auth/me`) protecting all `/api/**` endpoints, with automatic attribution of logged-in user `id` and `full_name` on payments and follow-up logs (no role restrictions).
+- **Standalone Authentication & Role Access**: BCrypt password hashing and stateless JWT authentication (`POST /api/auth/login`, `GET /api/auth/me`) protecting all `/api/**` endpoints, with automatic attribution of logged-in user `id` and `full_name` on payments and follow-up logs. All authenticated users can view all 5 screens (including **Invoices & Tax**), log follow-ups, and record payments; only `admin` users can activate/edit Tax Invoices or perform/view **Write-Off** (`11`).
 - **Offline Seed Data**: Automatically initializes schema and fictional Indonesian B2B customer, invoice, payment, and activity log data on startup.
 
 ## Tech Stack
@@ -52,7 +52,7 @@ See the full Mermaid diagram, foreign key constraints, indexes, and status code 
 
 ## Demo Login Credentials
 
-| Username | Password  | Full Name     |
-| -------- | --------- | ------------- |
-| `admin`  | `demo123` | Admin Finance |
-| `demo`   | `demo123` | Dina Pratama  |
+| Username | Password  | Full Name     | Role        | Permissions |
+| -------- | --------- | ------------- | ----------- | ----------- |
+| `admin`  | `demo123` | Admin Finance | `admin`     | Full access (including Tax Activation/Edit & Write-Off) |
+| `demo`   | `demo123` | Dina Pratama  | `collector` | View all 5 screens, log follow-ups, record payments (no Tax Activation/Edit or Write-Off) |

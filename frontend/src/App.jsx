@@ -196,7 +196,8 @@ export default function App() {
     setCurrentUser({
       id: authData.id,
       username: authData.username,
-      full_name: authData.full_name
+      full_name: authData.full_name,
+      role: authData.role || 'collector'
     });
     setCurrentView('dashboard');
     window.history.replaceState(null, '', '/');
@@ -356,6 +357,7 @@ export default function App() {
               {currentView === 'collections' && (
                 <Collections
                   invoices={invoices}
+                  currentUser={currentUser}
                   bucket={collectionBucket}
                   onChangeBucket={setCollectionBucket}
                   onOpenDrawer={setActiveDrawerId}

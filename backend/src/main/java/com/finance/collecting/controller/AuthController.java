@@ -42,13 +42,13 @@ public class AuthController {
         }
 
         String token = jwtService.generateToken(user);
-        return new LoginResponse(token, user.getId(), user.getUsername(), user.getFullName());
+        return new LoginResponse(token, user.getId(), user.getUsername(), user.getFullName(), user.getRole());
     }
 
     @GetMapping("/me")
     public UserProfileResponse me() {
         AuthenticatedUser user = currentUserProvider.getCurrentUser()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Not authenticated"));
-        return new UserProfileResponse(user.id(), user.username(), user.fullName());
+        return new UserProfileResponse(user.id(), user.username(), user.fullName(), user.role());
     }
 }

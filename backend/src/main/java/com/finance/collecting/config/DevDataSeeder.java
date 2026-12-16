@@ -32,8 +32,8 @@ public class DevDataSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        User adminUser = ensureUser("admin", "Admin Finance", "demo123");
-        User demoUser = ensureUser("demo", "Dina Pratama", "demo123");
+        User adminUser = ensureUser("admin", "Admin Finance", "demo123", "admin");
+        User demoUser = ensureUser("demo", "Dina Pratama", "demo123", "collector");
 
         if (companyRepository.count() > 0) {
             return;
@@ -127,15 +127,24 @@ public class DevDataSeeder implements CommandLineRunner {
         ));
     }
 
-    private User ensureUser(String username, String fullName, String rawPassword) {
-        return userRepository.findByUsername(username).orElseGet(() -> {
-            User user = new User();
-            user.setUsername(username);
-            user.setFullName(fullName);
-            user.setPasswordHash(passwordEncoder.encode(rawPassword));
-            user.setCreatedAt(LocalDateTime.now());
-            return userRepository.save(user);
-        });
+    private User ensureUser(String username, String fullName, String rawPassword, String role) {
+        return userRepository.findByUsername(username)
+                .map(existing -> {
+                    if (!role.equals(existing.getRole())) {
+                        existing.setRole(role);
+                        return userRepository.save(existing);
+                    }
+                    return existing;
+                })
+                .orElseGet(() -> {
+                    User user = new User();
+                    user.setUsername(username);
+                    user.setFullName(fullName);
+                    user.setPasswordHash(passwordEncoder.encode(rawPassword));
+                    user.setRole(role);
+                    user.setCreatedAt(LocalDateTime.now());
+                    return userRepository.save(user);
+                });
     }
 
     private Company saveCompany(String name, String npwp, String creditLimit, String score) {
