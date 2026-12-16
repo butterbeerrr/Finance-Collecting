@@ -1,0 +1,24 @@
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: always
+
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/finance_uni}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  sql:
+    init:
+      mode: always
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:finance-uni-local-dev-secret-key-change-in-production-2026}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
